@@ -1,3 +1,5 @@
+import { GoogleGenAI } from "@google/genai";
+
 export default defineEventHandler(async (event) => {
   console.log('Counting things API route called');
   try {
@@ -13,11 +15,9 @@ export default defineEventHandler(async (event) => {
       });
     }
 
-    // const MODEL_ID = "allenai/olmocr-2-7b-1025";
-    // const MODEL_ID = "qwen/qwen3-vl-8b";
-    // const LM_STUDIO_URL = "http://192.168.32.151:1234/v1";
-    const MODEL_ID = "Qwen/Qwen3-VL-8B-Instruct-FP8";
-    const LM_STUDIO_URL = "http://10.148.0.20:8000/v1";
+    const ai = new GoogleGenAI({
+      apiKey: process.env.NUXT_PUBLIC_GEMINI_API_KEY || process.env.GOOGLE_API_KEY
+    });
 
     const fileTypeText = fileType === 'pdf' ? 'PDF document' : 'image';
     const prompt = `
@@ -46,54 +46,46 @@ JSON
 }
         `;
 
-    const requestBody = {
-      model: MODEL_ID,
-      messages: [
+    // The new SDK handles the versioning for these models much better
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: [
         {
-          role: 'user',
-          content: [
-            { type: 'text', text: prompt },
-            {
-              type: 'image_url',
-              image_url: {
-                url: `data:${fileType === 'pdf' ? 'image/png' : 'image/png'};base64,${base64Image}`,
-              },
-            },
-          ],
-        },
+          parts: [
+            { text: prompt },
+            { 
+              inlineData: {
+                data: base64Image,
+                mimeType: fileType === 'pdf' ? 'image/png' : 'image/png',
+              }
+            }
+          ]
+        }
       ],
-      temperature: 0,
-      max_tokens: 2048,
-    };
-
-    console.log('Calling LM Studio API:', `${LM_STUDIO_URL}/chat/completions`);
-    console.log('Request body keys:', Object.keys(requestBody));
-    console.log('Messages length:', requestBody.messages.length);
-
-    const response = await fetch(`${LM_STUDIO_URL}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(requestBody),
     });
 
-    console.log('LM Studio response status:', response.status, response.statusText);
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('LM Studio API error:', errorText);
+    // Extract text from response - response structure: candidates[0].content.parts[0].text
+    let responseText = '';
+    if (response.candidates && response.candidates.length > 0) {
+      const candidate = response.candidates[0];
+      if (candidate.content && candidate.content.parts && candidate.content.parts.length > 0) {
+        responseText = candidate.content.parts.map((part: any) => part.text || '').join('');
+      }
+    }
+    
+    if (!responseText) {
       throw createError({
-        statusCode: response.status,
-        statusMessage: `LM Studio API error: ${errorText}`
+        statusCode: 500,
+        statusMessage: 'No response text received from Gemini API'
       });
     }
-
-    const data = await response.json();
-    console.log('LM Studio response data keys:', Object.keys(data));
-    console.log('Choices:', data.choices ? data.choices.length : 'none');
     
-    return data;
+    // Clean up the response to extract only the JSON part
+    const jsonMatch = responseText.match(/```json\n([\s\S]*?)\n```/) || responseText.match(/```\n([\s\S]*?)\n```/);
+    const jsonResponse = jsonMatch ? jsonMatch[1] : responseText.trim();
+    
+    return JSON.parse(jsonResponse);
+
   } catch (error: any) {
     console.error('Server API error:', error);
     throw createError({

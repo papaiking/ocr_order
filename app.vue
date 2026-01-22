@@ -237,16 +237,23 @@ const performCounting = async (fileBase64, fileType) => {
 
     console.log('API Response:', response);
 
-    if (response && response.choices && response.choices.length > 0) {
-      const content = response.choices[0].message.content;
+    if (response) {
       try {
-        const jsonMatch = content.match(/```(?:json)?\n?([\s\S]*?)\n?```/);
-        const jsonString = jsonMatch ? jsonMatch[1] : content;
-        const parsed = JSON.parse(jsonString);
-        ocrResult.value = JSON.stringify(parsed, null, 2);
-      } catch (parseError) {
-        ocrResult.value = content;
+        ocrResult.value = JSON.stringify(response, null, 2);
+      } catch (error) {
+          ocrResult.value = `No content received from API. Response: ${JSON.stringify(error)}`;        
       }
+
+    // if (response && response.choices && response.choices.length > 0) {
+    //   const content = response.choices[0].message.content;
+    //   try {
+    //     const jsonMatch = content.match(/```(?:json)?\n?([\s\S]*?)\n?```/);
+    //     const jsonString = jsonMatch ? jsonMatch[1] : content;
+    //     const parsed = JSON.parse(jsonString);
+    //     ocrResult.value = JSON.stringify(parsed, null, 2);
+    //   } catch (parseError) {
+    //     ocrResult.value = content;
+    //   }
     } else {
       console.warn('Unexpected response structure:', response);
       ocrResult.value = `No content received from API. Response: ${JSON.stringify(response)}`;
@@ -277,21 +284,28 @@ const performOcr = async (fileBase64, fileType) => {
     console.log('Has choices?', response.choices);
     console.log('Choices length:', response.choices?.length);
 
-    if (response && response.choices && response.choices.length > 0) {
-      const content = response.choices[0].message.content;
-      // Try to extract JSON from code blocks or parse directly
+    if (response) {
       try {
-        // Try to find JSON in code blocks
-        const jsonMatch = content.match(/```(?:json)?\n?([\s\S]*?)\n?```/);
-        const jsonString = jsonMatch ? jsonMatch[1] : content;
-        
-        // Try to parse as JSON to format it nicely
-        const parsed = JSON.parse(jsonString);
-        ocrResult.value = JSON.stringify(parsed, null, 2);
-      } catch (parseError) {
-        // If parsing fails, display raw content
-        ocrResult.value = content;
+        ocrResult.value = JSON.stringify(response, null, 2);
+      } catch (error) {
+          ocrResult.value = `No content received from API. Response: ${JSON.stringify(error)}`;        
       }
+
+    // if (response && response.choices && response.choices.length > 0) {
+    //   const content = response.choices[0].message.content;
+      // Try to extract JSON from code blocks or parse directly
+      // try {
+      //   // Try to find JSON in code blocks
+      //   const jsonMatch = content.match(/```(?:json)?\n?([\s\S]*?)\n?```/);
+      //   const jsonString = jsonMatch ? jsonMatch[1] : content;
+        
+      //   // Try to parse as JSON to format it nicely
+      //   const parsed = JSON.parse(jsonString);
+      //   ocrResult.value = JSON.stringify(parsed, null, 2);
+      // } catch (parseError) {
+      //   // If parsing fails, display raw content
+      //   ocrResult.value = content;
+      // }
     } else {
       console.warn('Unexpected response structure:', response);
       ocrResult.value = `No content received from API. Response: ${JSON.stringify(response)}`;

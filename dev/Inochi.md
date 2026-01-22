@@ -22,4 +22,35 @@ In the page, the "Recognized Content" part, after clicking to "Impoort" button, 
 URL: https://wf.gnixy.com/webhook/3d4ac05a-05b7-44c7-9253-14301f1956f7
 Method: POST
 Data format: JSON
-header Authentication token: 
+header Authentication token: BEARER eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlRodWMgVnUiLCJhZG1pbiI6dHJ1ZSwiaWF0IjoxNTE2MjM5MDIyfQ.CoUOrOtmunXGMG8u59CK6pIN1UurOrVsapGhaPaJrJ4
+
+# Task: use gemini model
+- Make an .env file, and declare configuration for Gemini model
+- Update server service file: counting and ocr.post to use Gemini service in stead of using local LLM model
+- Let use Gemini API at this endpoint: https://aistudio.google.com/u/3/apikey
+- Try use import { GoogleGenAI } from "@google/genai"; in stead of "@google/generative-ai";
+
+This is sample code to use GoogleGenAI library. Update code to use this one
+import { GoogleGenAI } from "@google/genai";
+
+const ai = new GoogleGenAI({
+  apiKey: process.env.NUXT_PUBLIC_GEMINI_API_KEY
+});
+
+// The new SDK handles the versioning for these models much better
+const response = await ai.models.generateContent({
+  model: "gemini-3-flash-preview",
+  contents: [
+    {
+      parts: [
+        { text: "What is in this image?" },
+        { 
+          inline_data: { 
+            mime_type: "image/png", 
+            data: "BASE64_ENCODED_IMAGE" 
+          } 
+        }
+      ]
+    }
+  ],
+});

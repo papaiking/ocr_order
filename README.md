@@ -1,3 +1,11 @@
+# Versions
+## local_qwen3 
+This branch use local Qwen3 model
+
+## Gemini
+- This version use Google Gemini service
+- Before use this version, let configure .env file in root folder for Google Gemini Key
+
 # OCR Order Recognition
 
 A Nuxt 3 web application for extracting structured order information from receipt/invoice images using OCR (Optical Character Recognition) with vision language models.
